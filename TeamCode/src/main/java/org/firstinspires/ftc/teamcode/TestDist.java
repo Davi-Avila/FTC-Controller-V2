@@ -1,5 +1,7 @@
+/*
 package org.firstinspires.ftc.teamcode;
 
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.CRServo;
@@ -15,6 +17,9 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+
+*/
+
 
 /**
  * TestDist: teste de distância e calibração do lançador.
@@ -54,6 +59,9 @@ import java.util.Locale;
  *   A                 grava o ponto (distância média, velocidade escolhida)
  *   Y                 apaga o último ponto
  */
+
+/*
+@Disabled
 @TeleOp(name = "TestDist", group = "Teste")
 public class TestDist extends OpMode {
 
@@ -74,6 +82,7 @@ public class TestDist extends OpMode {
     // ===================================================================
 
     /** Um ponto de calibração: a que distância foi e qual velocidade acertou. */
+    /*
     private static class Ponto {
         final double dist;
         final int vel;
@@ -235,6 +244,7 @@ public class TestDist extends OpMode {
     }
 
     /** Média das leituras de distância guardadas. */
+/*
     private double mediaAmostras() {
         if (qtdAmostras == 0) return 0;
         double soma = 0;
@@ -243,6 +253,8 @@ public class TestDist extends OpMode {
     }
 
     /** Monta "DIST = {...}  VEL = {...}" ordenado por distância, para copiar no TeleOpPrincipal. */
+
+/*
     private String montarArrays() {
         List<Ponto> ordenados = new ArrayList<>(pontos);
         Collections.sort(ordenados, new Comparator<Ponto>() {
@@ -267,3 +279,4 @@ public class TestDist extends OpMode {
         return dist + "  " + vel;
     }
 }
+*/

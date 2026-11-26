@@ -147,7 +147,7 @@ public class TesteAuto extends LinearOpMode {
         // When run, this OpMode should start both motors driving forward. So adjust these two lines based on your first test drive.
         // Note: The settings here assume direct drive on left and right wheels.  Gear Reduction or 90 Deg drives may require direction flips
         leftDrive.setDirection(DcMotor.Direction.FORWARD);
-        rightDrive.setDirection(DcMotor.Direction.FORWARD);
+        rightDrive.setDirection(DcMotor.Direction.REVERSE);
 
         /* The next two lines define Hub orientation.
          * The Default Orientation (shown) is when a hub is mounted horizontally with the printed logo pointing UP and the USB port pointing FORWARD.
@@ -155,7 +155,7 @@ public class TesteAuto extends LinearOpMode {
          * To Do:  EDIT these two lines to match YOUR mounting configuration.
          */
         RevHubOrientationOnRobot.LogoFacingDirection logoDirection = RevHubOrientationOnRobot.LogoFacingDirection.UP;
-        RevHubOrientationOnRobot.UsbFacingDirection  usbDirection  = RevHubOrientationOnRobot.UsbFacingDirection.BACKWARD;
+        RevHubOrientationOnRobot.UsbFacingDirection  usbDirection  = RevHubOrientationOnRobot.UsbFacingDirection.RIGHT;
         RevHubOrientationOnRobot orientationOnRobot = new RevHubOrientationOnRobot(logoDirection, usbDirection);
 
         // Now initialize the IMU with this mounting orientation
@@ -187,25 +187,38 @@ public class TesteAuto extends LinearOpMode {
         //vira para a esquerda
 
 
+        driveStraight(DRIVE_SPEED, 0.50, 0.0);
+        sleep(300);
+
+        turnToHeading(TURN_SPEED, 90.0);
+        holdHeading(TURN_SPEED, 90.0, 0.5);
+
+        driveStraight(DRIVE_SPEED, 0.50, 90.0);
+        sleep(300);
+
+        turnToHeading(TURN_SPEED, 180.0);
+        holdHeading(TURN_SPEED, 180.0, 0.5);
+
+
+        /*
         driveStraight(DRIVE_SPEED, 0.50, 0.0);    // Drive Forward 24"
         sleep(500);
 
-        turnToHeading( TURN_SPEED, 45.0);               // Turn  CW to -45 Degrees
+        turnToHeading( TURN_SPEED, 90.0);               // Turn  CW to -45 Degrees
 
         driveStraight(DRIVE_SPEED, 0.50, 0.0);    // Drive Forward 24"
         sleep(500);
 
-        turnToHeading( TURN_SPEED, 45.0);               // Turn  CW to -45 Degrees
+        turnToHeading( TURN_SPEED, 90.0);               // Turn  CW to -45 Degrees
 
         driveStraight(DRIVE_SPEED, 0.50, 0.0);    // Drive Forward 24"
         sleep(500);
 
-        turnToHeading( TURN_SPEED, 45.0);               // Turn  CW to -45 Degrees
+        turnToHeading( TURN_SPEED, 90.0);               // Turn  CW to -45 Degrees
 
         driveStraight(DRIVE_SPEED, 0.50, 0.0);    // Drive Forward 24"
         sleep(500);
-
-
+        */
 
 
         telemetry.addData("Path", "Complete");
