@@ -19,15 +19,21 @@ public class TeleOpPrincipal extends OpMode {
     private DcMotorEx launcher = null;
     private DcMotor intake = null;
     private Servo servoShooter = null;
+    private Servo servoFlower = null;
 
     double leftPower;
     double rightPower;
 
-    public final int LAUNCHER_TARGET_VELOCITY = 2000;
+    public final int LAUNCHER_TARGET_VELOCITY = 1400;
     public final int LAUNCHER_MIN_VELOCITY = 1200;
 
     final double SERVO_POLEN_POS = 0.30;
     final double SERVO_NECTAR_POS = 0.65;
+
+    final double SERVO_FLOWER_OFF = 1.00;
+    final double SERVO_FLOWER_ON = 0.57;
+    boolean SERVO_FLOWER_POSICAO = false;
+    boolean xAnterior = false;
 
     final double DEADZONE = 0.05;
 
@@ -60,6 +66,7 @@ public class TeleOpPrincipal extends OpMode {
         intake = hardwareMap.get(DcMotor.class, "motorIntake");
         launcher = hardwareMap.get(DcMotorEx.class, "motorShooter");
         servoShooter = hardwareMap.get(Servo.class, "servoShooter");
+        servoFlower = hardwareMap.get(Servo.class, "servoFlower");
 
         leftDrive.setDirection(DcMotor.Direction.FORWARD);
         rightDrive.setDirection(DcMotor.Direction.REVERSE);
@@ -73,6 +80,8 @@ public class TeleOpPrincipal extends OpMode {
         launcher.setDirection(DcMotorSimple.Direction.REVERSE);
 
         servoShooter.setPosition(SERVO_POLEN_POS);
+        servoFlower.setPosition(SERVO_FLOWER_OFF);
+        SERVO_FLOWER_POSICAO = false;
         visao.init(hardwareMap);
 
     }
@@ -139,6 +148,15 @@ public class TeleOpPrincipal extends OpMode {
         if(gamepad1.b){
             servoShooter.setPosition(SERVO_NECTAR_POS);
         }
+
+        boolean xAtual = gamepad1.x;
+
+        if (xAtual && !xAnterior) {   // só no instante em que o botão é apertado
+            SERVO_FLOWER_POSICAO = !SERVO_FLOWER_POSICAO;
+            servoFlower.setPosition(SERVO_FLOWER_POSICAO ? SERVO_FLOWER_ON : SERVO_FLOWER_OFF);
+        }
+
+        xAnterior = xAtual;           // atualiza no fim, a cada ciclo
 
         // pronto = velocidade real perto do alvo (e não mais um limite fixo de 1200)
         boolean launcherPronto = Math.abs(launcher.getVelocity() - velocidadeAlvo) <= 50;
