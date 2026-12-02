@@ -52,10 +52,11 @@ public class TesteAuto extends LinearOpMode {
     private DcMotor         leftDrive   = null;
     private DcMotor         rightDrive  = null;
     private IMU             imu         = null;      // Control/Expansion Hub IMU
-
     private DcMotorEx launcher = null;
     private DcMotor intake = null;
     private Servo servoShooter = null;
+    private Servo servoFlower = null;
+
 
     private double          headingError  = 0;
 
@@ -86,6 +87,10 @@ public class TesteAuto extends LinearOpMode {
     static final double     P_DRIVE_GAIN           = 0.03;     // Larger is more responsive, but also less stable.
 
 
+
+    final double SERVO_FLOWER_OFF = 1.00;
+    final double SERVO_FLOWER_ON = 0.57;
+
     @Override
     public void runOpMode() {
 
@@ -94,6 +99,8 @@ public class TesteAuto extends LinearOpMode {
         intake = hardwareMap.get(DcMotor.class, "motorIntake");
         launcher = hardwareMap.get(DcMotorEx.class, "motorShooter");
         servoShooter = hardwareMap.get(Servo.class, "servoShooter");
+        servoFlower = hardwareMap.get(Servo.class, "servoFlower");
+
 
         leftDrive.setDirection(DcMotor.Direction.FORWARD);
         rightDrive.setDirection(DcMotor.Direction.REVERSE);
@@ -101,7 +108,7 @@ public class TesteAuto extends LinearOpMode {
         launcher.setDirection(DcMotorSimple.Direction.REVERSE);
 
         RevHubOrientationOnRobot.LogoFacingDirection logoDirection = RevHubOrientationOnRobot.LogoFacingDirection.BACKWARD;
-        RevHubOrientationOnRobot.UsbFacingDirection  usbDirection  = RevHubOrientationOnRobot.UsbFacingDirection.RIGHT;
+        RevHubOrientationOnRobot.UsbFacingDirection  usbDirection  = RevHubOrientationOnRobot.UsbFacingDirection.LEFT;
         RevHubOrientationOnRobot orientationOnRobot = new RevHubOrientationOnRobot(logoDirection, usbDirection);
 
         // Now initialize the IMU with this mounting orientation
@@ -128,28 +135,57 @@ public class TesteAuto extends LinearOpMode {
         rightDrive.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         launcher.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
 
+        servoFlower.setPosition(SERVO_FLOWER_OFF);
+
         imu.resetYaw();
 
+        driveStraight(DRIVE_SPEED, 0.6, 0.0);
 
-        intake.setPower(1);
+        turnToHeading(TURN_SPEED, -90.0);
+        holdHeading(TURN_SPEED, -90.0, 0.5);
 
-        driveStraight(DRIVE_SPEED, 0.70, 0.0);
+        driveStraight(DRIVE_SPEED, 0.6, -90);
 
-        intake.setPower(0);
+        turnToHeading(TURN_SPEED, -180.0);
+        holdHeading(TURN_SPEED, -180.0, 0.5);
 
-        sleep(300);
+        driveStraight(DRIVE_SPEED, 0.35, -180);
 
-        driveStraight(DRIVE_SPEED, -0.30, 0.0);
+        driveStraight(DRIVE_SPEED, -0.2, -180 );
 
-        turnToHeading(TURN_SPEED, 90.0);
-        holdHeading(TURN_SPEED, 90.0, 0.5);
+        turnToHeading(TURN_SPEED, -270.0);
+        holdHeading(TURN_SPEED, -270.0, 0.5);
 
-        driveStraight(DRIVE_SPEED, -0.10, 0.0);
+        driveStraight(DRIVE_SPEED, 0.45, -270 );
 
+        turnToHeading(TURN_SPEED, 0);
+        holdHeading(TURN_SPEED, 0, 0.5);
+
+        driveStraight(DRIVE_SPEED, -0.1, 0 );
+        sleep(1000);
+
+        driveStraight(DRIVE_SPEED, 2.7, 0 );
+
+        turnToHeading(TURN_SPEED, 90);
+        holdHeading(TURN_SPEED, 90, 0.5);
+
+        driveStraight(DRIVE_SPEED, 1.2, 90 );
+
+
+
+
+
+
+
+
+
+
+
+        /*
+        sleep(2000);
         launcher.setVelocity(2000);
 
-        sleep(700);
-
+        sleep(500);
         intake.setPower(1);
 
         sleep(4000);
@@ -157,10 +193,50 @@ public class TesteAuto extends LinearOpMode {
         launcher.setVelocity(0);
         intake.setPower(0);
 
+        driveStraight(DRIVE_SPEED, 0.50, 0.0);
+        sleep(100);
 
+        turnToHeading(TURN_SPEED, -90.0);
+        holdHeading(TURN_SPEED, -90.0, 0.5);
+        sleep(100);
 
+        driveStraight(DRIVE_SPEED, 1, -90.0);
+        sleep(100);
 
+        turnToHeading(TURN_SPEED, -180.0);
+        holdHeading(TURN_SPEED, -180.0, 0.5);
+        sleep(100);
 
+        servoFlower.setPosition(SERVO_FLOWER_ON);
+        intake.setPower(1);
+        sleep(100);
+
+        driveStraight(DRIVE_SPEED, 0.50, -180.0);
+        sleep(3000);
+
+        driveStraight(DRIVE_SPEED, -0.50, -180.0);
+
+        servoFlower.setPosition(SERVO_FLOWER_OFF);
+        intake.setPower(0);
+
+        turnToHeading(TURN_SPEED, -270.0);
+        holdHeading(TURN_SPEED, -270.0, 0.5);
+
+        driveStraight(DRIVE_SPEED, 1, -270.0);
+
+        turnToHeading(TURN_SPEED, -360.0);
+        holdHeading(TURN_SPEED, -360.0, 0.5);
+
+        launcher.setVelocity(2000);
+
+        sleep(500);
+        intake.setPower(1);
+
+        sleep(4000);
+
+        launcher.setVelocity(0);
+        intake.setPower(0);
+        */
 
         /*
         driveStraight(DRIVE_SPEED, 0.50, 0.0);

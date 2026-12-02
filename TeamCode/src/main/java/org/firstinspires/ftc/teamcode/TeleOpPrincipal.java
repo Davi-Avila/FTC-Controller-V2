@@ -24,11 +24,11 @@ public class TeleOpPrincipal extends OpMode {
     double leftPower;
     double rightPower;
 
-    public final int LAUNCHER_TARGET_VELOCITY = 1400;
+    public final int LAUNCHER_TARGET_VELOCITY = 1600;
     public final int LAUNCHER_MIN_VELOCITY = 1200;
 
-    final double SERVO_POLEN_POS = 0.30;
-    final double SERVO_NECTAR_POS = 0.65;
+    final double SERVO_POLEN_POS = 0.55;
+    final double SERVO_NECTAR_POS = 0.85;
 
     final double SERVO_FLOWER_OFF = 1.00;
     final double SERVO_FLOWER_ON = 0.57;
@@ -127,6 +127,8 @@ public class TeleOpPrincipal extends OpMode {
         //intake
         if (gamepad1.left_trigger >= 0.5) {
             intake.setPower(1);
+        }else if(gamepad1.left_bumper){
+            intake.setPower(-1);
         } else {
             intake.setPower(0);
         }
@@ -142,6 +144,7 @@ public class TeleOpPrincipal extends OpMode {
             launcher.setVelocity(0);
         }
 
+
         if(gamepad1.y){
             servoShooter.setPosition(SERVO_POLEN_POS);
         }
@@ -151,12 +154,12 @@ public class TeleOpPrincipal extends OpMode {
 
         boolean xAtual = gamepad1.x;
 
-        if (xAtual && !xAnterior) {   // só no instante em que o botão é apertado
+        if (xAtual && !xAnterior) {
             SERVO_FLOWER_POSICAO = !SERVO_FLOWER_POSICAO;
             servoFlower.setPosition(SERVO_FLOWER_POSICAO ? SERVO_FLOWER_ON : SERVO_FLOWER_OFF);
         }
 
-        xAnterior = xAtual;           // atualiza no fim, a cada ciclo
+        xAnterior = xAtual;
 
         // pronto = velocidade real perto do alvo (e não mais um limite fixo de 1200)
         boolean launcherPronto = Math.abs(launcher.getVelocity() - velocidadeAlvo) <= 50;
