@@ -27,6 +27,18 @@ public class TeleOpPrincipal extends OpMode {
     public final int LAUNCHER_TARGET_VELOCITY = 1600;
     public final int LAUNCHER_MIN_VELOCITY = 1200;
 
+    // Velocidade (ticks/s) do launcher girando ao contrário para soltar o néctar preso.
+    // VALOR INICIAL DE TESTE: ajuste até soltar a bola sem esforçar o motor.
+    public final int LAUNCHER_REVERSE_VELOCITY = 400;
+
+    // Só inverte o sentido depois que o launcher já desacelerou abaixo disso (ticks/s),
+    // para não "bater" de 1600 para negativo de uma vez.
+    final double REVERSE_SAFE_SPEED = 200;
+
+    // Modo reverso começa ligado; o right bumper liga/desliga.
+    boolean reversoAtivo = true;
+    boolean rbAnterior = false;
+
     final double SERVO_POLEN_POS = 0.55;
     final double SERVO_NECTAR_POS = 0.85;
 
@@ -40,22 +52,23 @@ public class TeleOpPrincipal extends OpMode {
     final double SPEED_LIMIT = 0.8;
 
 
-
     // MEÇA os seus valores: para cada distância, a velocidade que acerta o alvo
     static final double[] DIST = {0.8, 1.2, 1.6, 2.0};      // metros
-    static final double[] VEL  = {1100, 1250, 1400, 1550};  // ticks/s (valores de exemplo)
+    static final double[] VEL = {1100, 1250, 1400, 1550};  // ticks/s (valores de exemplo)
 
     double velocidadeAlvo = LAUNCHER_TARGET_VELOCITY;       // usada se nunca viu o alvo
 
+    static final double[][] FAIXAS = {
+            {0.80, 1.10, 1300},
+            {1.10, 1.15, 1500},   // o seu exemplo
+            {1.15, 1.40, 1650},
+    };
+
     double velocidadePara(double d) {
-        if (d <= DIST[0]) return VEL[0];
-        for (int i = 1; i < DIST.length; i++) {
-            if (d <= DIST[i]) {
-                double t = (d - DIST[i - 1]) / (DIST[i] - DIST[i - 1]);
-                return VEL[i - 1] + t * (VEL[i] - VEL[i - 1]);
-            }
+        for (double[] f : FAIXAS) {
+            if (d >= f[0] && d < f[1]) return f[2];
         }
-        return VEL[VEL.length - 1];
+        return -1;
     }
 
 
@@ -127,7 +140,7 @@ public class TeleOpPrincipal extends OpMode {
         //intake
         if (gamepad1.left_trigger >= 0.5) {
             intake.setPower(1);
-        }else if(gamepad1.left_bumper){
+        } else if (gamepad1.left_bumper) {
             intake.setPower(-1);
         } else {
             intake.setPower(0);
@@ -135,20 +148,37 @@ public class TeleOpPrincipal extends OpMode {
 
         double dist = visao.getDistancia();
         if (dist > 0) {
-            velocidadeAlvo = velocidadePara(dist);   // se perder o alvo, mantém o último valor
+            double v = velocidadePara(dist);
+            if (v > 0) velocidadeAlvo = v;
         }
 
+        // Right bumper: liga/desliga o modo reverso do launcher (só no instante do aperto)
+        boolean rbAtual = gamepad1.right_bumper;
+        if (rbAtual && !rbAnterior) {
+            reversoAtivo = !reversoAtivo;
+        }
+        rbAnterior = rbAtual;
+
         if (gamepad1.right_trigger >= 0.5) {
+            // Atirando: velocidade da faixa de distância
             launcher.setVelocity(velocidadeAlvo);
+        } else if (reversoAtivo) {
+            // Parado de atirar: gira ao contrário para soltar o néctar.
+            // Se ainda está girando rápido para frente, espera desacelerar antes de inverter.
+            if (launcher.getVelocity() > REVERSE_SAFE_SPEED) {
+                launcher.setVelocity(0);
+            } else {
+                launcher.setVelocity(-LAUNCHER_REVERSE_VELOCITY);
+            }
         } else {
             launcher.setVelocity(0);
         }
 
 
-        if(gamepad1.y){
+        if (gamepad1.y) {
             servoShooter.setPosition(SERVO_POLEN_POS);
         }
-        if(gamepad1.b){
+        if (gamepad1.b) {
             servoShooter.setPosition(SERVO_NECTAR_POS);
         }
 
@@ -172,6 +202,7 @@ public class TeleOpPrincipal extends OpMode {
         telemetry.addData("Velocidade Intake", intake.getPower());
         telemetry.addData("Velocidade do launcher", launcher.getVelocity());
         telemetry.addData("Launcher pronto?", launcherPronto);
+        telemetry.addData("Modo reverso ativo?", reversoAtivo);
         telemetry.addData("Potencia de saida do launcher", launcher.getPower());
         telemetry.addData("Distância (m)", visao.getDistancia());
         telemetry.addData("Ângulo (graus)", visao.getAngulo());
