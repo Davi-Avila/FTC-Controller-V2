@@ -140,6 +140,30 @@ public class AutoCima extends LinearOpMode {
         imu.resetYaw();
 
 
+        sleep(3000);
+
+        turnToHeading(TURN_SPEED, 90.0);
+        holdHeading(TURN_SPEED, 90.0, 0.5);
+
+        driveStraight(DRIVE_SPEED, 0.8, 90);
+
+        turnToHeading(TURN_SPEED, 0);
+        holdHeading(TURN_SPEED, 0, 0.5);
+
+        driveStraight(DRIVE_SPEED, 1.8, 0);
+
+
+
+
+
+
+
+
+
+
+
+
+        /*
         turnToHeading(TURN_SPEED, 90.0);
         holdHeading(TURN_SPEED, 90.0, 0.5);
 
@@ -161,89 +185,11 @@ public class AutoCima extends LinearOpMode {
         holdHeading(TURN_SPEED, 0,  0.5);
 
         driveStraight(DRIVE_SPEED, 2.8, 0);
+    */
 
 
 
 
-
-
-
-
-
-
-
-
-
-        /*
-        sleep(2000);
-        launcher.setVelocity(2000);
-
-        sleep(500);
-        intake.setPower(1);
-
-        sleep(4000);
-
-        launcher.setVelocity(0);
-        intake.setPower(0);
-
-        driveStraight(DRIVE_SPEED, 0.50, 0.0);
-        sleep(100);
-
-        turnToHeading(TURN_SPEED, -90.0);
-        holdHeading(TURN_SPEED, -90.0, 0.5);
-        sleep(100);
-
-        driveStraight(DRIVE_SPEED, 1, -90.0);
-        sleep(100);
-
-        turnToHeading(TURN_SPEED, -180.0);
-        holdHeading(TURN_SPEED, -180.0, 0.5);
-        sleep(100);
-
-        servoFlower.setPosition(SERVO_FLOWER_ON);
-        intake.setPower(1);
-        sleep(100);
-
-        driveStraight(DRIVE_SPEED, 0.50, -180.0);
-        sleep(3000);
-
-        driveStraight(DRIVE_SPEED, -0.50, -180.0);
-
-        servoFlower.setPosition(SERVO_FLOWER_OFF);
-        intake.setPower(0);
-
-        turnToHeading(TURN_SPEED, -270.0);
-        holdHeading(TURN_SPEED, -270.0, 0.5);
-
-        driveStraight(DRIVE_SPEED, 1, -270.0);
-
-        turnToHeading(TURN_SPEED, -360.0);
-        holdHeading(TURN_SPEED, -360.0, 0.5);
-
-        launcher.setVelocity(2000);
-
-        sleep(500);
-        intake.setPower(1);
-
-        sleep(4000);
-
-        launcher.setVelocity(0);
-        intake.setPower(0);
-        */
-
-        /*
-        driveStraight(DRIVE_SPEED, 0.50, 0.0);
-        sleep(300);
-
-        turnToHeading(TURN_SPEED, 90.0);
-        holdHeading(TURN_SPEED, 90.0, 0.5);
-
-        driveStraight(DRIVE_SPEED, 0.50, 90.0);
-        sleep(300);
-
-        turnToHeading(TURN_SPEED, 180.0);
-        holdHeading(TURN_SPEED, 180.0, 0.5);
-        */
 
         telemetry.addData("Path", "Complete");
         telemetry.update();

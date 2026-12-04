@@ -164,12 +164,13 @@ public class AutoBaixo extends LinearOpMode {
         driveStraight(DRIVE_SPEED, -0.1, 0 );
         sleep(1000);
 
-        driveStraight(DRIVE_SPEED, 2.7, 0 );
+        driveStraight(DRIVE_SPEED, -0.2, 0 );
 
-        turnToHeading(TURN_SPEED, 90);
-        holdHeading(TURN_SPEED, 90, 0.5);
+        turnToHeading(TURN_SPEED, -90);
+        holdHeading(TURN_SPEED, -90, 0.5);
 
-        driveStraight(DRIVE_SPEED, 1.2, 90 );
+        driveStraight(DRIVE_SPEED, 0.8, -90 );
+
 
 
 
