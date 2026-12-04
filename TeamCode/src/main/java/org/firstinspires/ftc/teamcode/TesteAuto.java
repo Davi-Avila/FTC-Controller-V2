@@ -45,7 +45,7 @@ import com.qualcomm.robotcore.util.Range;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.YawPitchRollAngles;
 
-@Autonomous(name="Robot: Auto Drive By Gyro", group="Robot")
+@Autonomous(name="TesteAuto", group="Robot")
 public class TesteAuto extends LinearOpMode {
 
     /* Declare OpMode members. */

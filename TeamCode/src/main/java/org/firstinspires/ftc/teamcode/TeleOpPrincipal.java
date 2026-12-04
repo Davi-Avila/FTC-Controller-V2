@@ -8,6 +8,7 @@ import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
+import com.qualcomm.robotcore.hardware.PIDFCoefficients;
 import com.qualcomm.robotcore.hardware.Servo;
 
 @TeleOp
@@ -27,6 +28,22 @@ public class TeleOpPrincipal extends OpMode {
     public final int LAUNCHER_TARGET_VELOCITY = 1600;
     public final int LAUNCHER_MIN_VELOCITY = 1200;
 
+    // Velocidade padrão (ticks/s) usada quando a câmera NÃO detecta o alvo, por bola.
+    public final double VELOCIDADE_PADRAO_POLEN = 1500;
+    public final double VELOCIDADE_PADRAO_NECTAR = 1620;
+
+    // ---- PIDF do launcher ----
+    // O padrão do hub (P=10, I=3, D=0, F=0) não tem feedforward: o motor só "descobre" a
+    // potência certa pelo acúmulo do I, o que causa a subida lenta (2-3 s) e a oscilação.
+    // F = 32767 / velocidade máxima do motor (ticks/s) dá a potência base já no início.
+    // 2600 é a máxima que você observou; MEÇA a real (setPower(1.0) e leia getVelocity())
+    // e ajuste aqui.
+    public final double LAUNCHER_MAX_VELOCITY = 2600;
+    public final double LAUNCHER_P = 10;
+    public final double LAUNCHER_I = 0;
+    public final double LAUNCHER_D = 0;
+    public final double LAUNCHER_F = 32767.0 / LAUNCHER_MAX_VELOCITY;
+
     // Velocidade (ticks/s) do launcher girando ao contrário para soltar o néctar preso.
     // VALOR INICIAL DE TESTE: ajuste até soltar a bola sem esforçar o motor.
     public final int LAUNCHER_REVERSE_VELOCITY = 400;
@@ -39,8 +56,13 @@ public class TeleOpPrincipal extends OpMode {
     boolean reversoAtivo = true;
     boolean rbAnterior = false;
 
-    final double SERVO_POLEN_POS = 0.55;
-    final double SERVO_NECTAR_POS = 0.85;
+    final double SERVO_POLEN_POS = 0.37 ;
+    final double SERVO_NECTAR_POS = 0.84;
+
+    // Qual bola está configurada no shooter (Y = pólen, B = néctar).
+    // Deve sempre combinar com a posição inicial do servo mandada no init().
+    boolean modoPolen = true;
+
 
     final double SERVO_FLOWER_OFF = 1.00;
     final double SERVO_FLOWER_ON = 0.57;
@@ -56,19 +78,35 @@ public class TeleOpPrincipal extends OpMode {
     static final double[] DIST = {0.8, 1.2, 1.6, 2.0};      // metros
     static final double[] VEL = {1100, 1250, 1400, 1550};  // ticks/s (valores de exemplo)
 
-    double velocidadeAlvo = LAUNCHER_TARGET_VELOCITY;       // usada se nunca viu o alvo
+    double velocidadeAlvo = LAUNCHER_TARGET_VELOCITY;       // ajustada no init() conforme a bola
 
-    static final double[][] FAIXAS = {
-            {0.80, 1.10, 1300},
-            {1.10, 1.15, 1500},   // o seu exemplo
-            {1.15, 1.40, 1650},
+    // {distância mínima, distância máxima, velocidade}  (metros, ticks/s)
+    // Faixas do NÉCTAR (as que você já tinha; assumi que eram dele).
+    static final double[][] FAIXAS_NECTAR = {
+            {1.20, 1.39, 1480},   // o seu exemplo
+            {1.40, 1.59, 1500},
+            {1.60, 1.70, 1620},
     };
 
-    double velocidadePara(double d) {
-        for (double[] f : FAIXAS) {
+    // Faixas do PÓLEN: valores PLACEHOLDER, calibre com o robô.
+    static final double[][] FAIXAS_POLEN = {
+            {1.20, 1.39, 1300},
+            {1.40, 1.59, 1400},
+            {1.60, 1.70, 1500},
+    };
+
+    // Escolhe a tabela conforme a bola atual
+    double velocidadePara(double d, boolean polen) {
+        double[][] faixas = polen ? FAIXAS_POLEN : FAIXAS_NECTAR;
+        for (double[] f : faixas) {
             if (d >= f[0] && d < f[1]) return f[2];
         }
         return -1;
+    }
+
+    // Velocidade padrão da bola atual (usada quando a câmera não vê o alvo)
+    double velocidadePadrao() {
+        return modoPolen ? VELOCIDADE_PADRAO_POLEN : VELOCIDADE_PADRAO_NECTAR;
     }
 
 
@@ -91,8 +129,12 @@ public class TeleOpPrincipal extends OpMode {
 
         launcher.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         launcher.setDirection(DcMotorSimple.Direction.REVERSE);
+        launcher.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER,
+                new PIDFCoefficients(LAUNCHER_P, LAUNCHER_I, LAUNCHER_D, LAUNCHER_F));
 
         servoShooter.setPosition(SERVO_POLEN_POS);
+        modoPolen = true;   // combina com a posição do servo acima
+        velocidadeAlvo = velocidadePadrao();
         servoFlower.setPosition(SERVO_FLOWER_OFF);
         SERVO_FLOWER_POSICAO = false;
         visao.init(hardwareMap);
@@ -146,10 +188,20 @@ public class TeleOpPrincipal extends OpMode {
             intake.setPower(0);
         }
 
+        // Botão de lançar
+        boolean atirando = gamepad1.right_trigger >= 0.5;
+
+        // A velocidade alvo só é atualizada enquanto NÃO está atirando. Assim, a leitura da
+        // câmera oscilando entre faixas não faz a velocidade subir e descer durante o tiro.
         double dist = visao.getDistancia();
-        if (dist > 0) {
-            double v = velocidadePara(dist);
-            if (v > 0) velocidadeAlvo = v;
+        if (!atirando) {
+            if (dist > 0) {
+                double v = velocidadePara(dist, modoPolen);
+                if (v > 0) velocidadeAlvo = v;
+            } else {
+                // Câmera não detectou nada: usa a velocidade padrão da bola atual
+                velocidadeAlvo = velocidadePadrao();
+            }
         }
 
         // Right bumper: liga/desliga o modo reverso do launcher (só no instante do aperto)
@@ -159,8 +211,8 @@ public class TeleOpPrincipal extends OpMode {
         }
         rbAnterior = rbAtual;
 
-        if (gamepad1.right_trigger >= 0.5) {
-            // Atirando: velocidade da faixa de distância
+        if (atirando) {
+            // Atirando: velocidade da faixa de distância da bola atual
             launcher.setVelocity(velocidadeAlvo);
         } else if (reversoAtivo) {
             // Parado de atirar: gira ao contrário para soltar o néctar.
@@ -177,9 +229,11 @@ public class TeleOpPrincipal extends OpMode {
 
         if (gamepad1.y) {
             servoShooter.setPosition(SERVO_POLEN_POS);
+            modoPolen = true;
         }
         if (gamepad1.b) {
             servoShooter.setPosition(SERVO_NECTAR_POS);
+            modoPolen = false;
         }
 
         boolean xAtual = gamepad1.x;
@@ -203,10 +257,12 @@ public class TeleOpPrincipal extends OpMode {
         telemetry.addData("Velocidade do launcher", launcher.getVelocity());
         telemetry.addData("Launcher pronto?", launcherPronto);
         telemetry.addData("Modo reverso ativo?", reversoAtivo);
+        telemetry.addData("Bola atual", modoPolen ? "PÓLEN" : "NÉCTAR");
         telemetry.addData("Potencia de saida do launcher", launcher.getPower());
         telemetry.addData("Distância (m)", visao.getDistancia());
         telemetry.addData("Ângulo (graus)", visao.getAngulo());
         telemetry.addData("Velocidade alvo", velocidadeAlvo);
+        telemetry.addData("PIDF atual", launcher.getPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER));
 
     }
 
