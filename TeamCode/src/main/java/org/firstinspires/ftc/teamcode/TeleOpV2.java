@@ -17,12 +17,15 @@ public class TeleOpV2 extends OpMode {
     private DcMotor leftDrive, rightDrive, intake;
     private DcMotorEx launcher;
     private Servo servoShooter, servoFlower;
+
     //152 ou 151 distancia
-    final double VEL_POLEN = 1370;
-    final double VEL_NECTAR = 1600 ;
+    final double VEL_POLEN = 1350;
+    final double VEL_NECTAR = 1600;
     final double DIST_POLEN = 1.52;
     final double DIST_NECTAR = 1.40;
     final double TOLERANCIA = 0.10;
+    final double FEED_TOLERANCIA = 40;
+    final double FEED_POWER = 0.7;
 
     final double LAUNCHER_MAX_VELOCITY = 2600;
     final double LAUNCHER_P = 10;
@@ -30,7 +33,7 @@ public class TeleOpV2 extends OpMode {
     final double LAUNCHER_D = 0;
     final double LAUNCHER_F = 32767.0 / LAUNCHER_MAX_VELOCITY;
 
-    final int LAUNCHER_REVERSE_VELOCITY = 400;
+    final int LAUNCHER_REVERSE_VELOCITY = 600;
     final double REVERSE_SAFE_SPEED = 200;
     boolean reversoAtivo = true;
     boolean rbAnterior = false;
@@ -99,14 +102,6 @@ public class TeleOpV2 extends OpMode {
         leftDrive.setPower(leftPower / max * SPEED_LIMIT);
         rightDrive.setPower(rightPower / max * SPEED_LIMIT);
 
-        if (gamepad1.left_trigger >= 0.5) {
-            intake.setPower(1);
-        } else if (gamepad1.left_bumper) {
-            intake.setPower(-1);
-        } else {
-            intake.setPower(0);
-        }
-
         if (gamepad1.y) {
             servoShooter.setPosition(SERVO_POLEN_POS);
             modoPolen = true;
@@ -137,6 +132,17 @@ public class TeleOpV2 extends OpMode {
             launcher.setVelocity(0);
         }
 
+        boolean alimentando = gamepad1.right_trigger >= 0.5 && launcher.getVelocity() >= velocidadeAlvo - FEED_TOLERANCIA;
+        if (gamepad1.left_trigger >= 0.5) {
+            intake.setPower(1);
+        } else if (alimentando) {
+            intake.setPower(FEED_POWER);
+        } else if (gamepad1.left_bumper) {
+            intake.setPower(-1);
+        } else {
+            intake.setPower(0);
+        }
+
         double dist = visao.getDistancia();
         double distAlvo = modoPolen ? DIST_POLEN : DIST_NECTAR;
         boolean naDistancia = dist > 0 && Math.abs(dist - distAlvo) <= TOLERANCIA;
@@ -156,6 +162,7 @@ public class TeleOpV2 extends OpMode {
         telemetry.addData("Velocidade alvo", velocidadeAlvo);
         telemetry.addData("Velocidade launcher", launcher.getVelocity());
         telemetry.addData("Launcher pronto?", launcherPronto);
+        telemetry.addData("Alimentando", alimentando);
         telemetry.addData("Reverso ativo?", reversoAtivo);
     }
 
