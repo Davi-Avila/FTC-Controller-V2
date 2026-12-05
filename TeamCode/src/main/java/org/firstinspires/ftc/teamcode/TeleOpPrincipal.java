@@ -205,6 +205,7 @@ public class TeleOpPrincipal extends OpMode {
         }
 
         // Right bumper: liga/desliga o modo reverso do launcher (só no instante do aperto)
+        /*
         boolean rbAtual = gamepad1.right_bumper;
         if (rbAtual && !rbAnterior) {
             reversoAtivo = !reversoAtivo;
@@ -223,6 +224,14 @@ public class TeleOpPrincipal extends OpMode {
                 launcher.setVelocity(-LAUNCHER_REVERSE_VELOCITY);
             }
         } else {
+            launcher.setVelocity(0);
+        }
+         */
+
+        if(gamepad1.right_trigger >= 0.5){
+            launcher.setVelocity((1500));
+        }
+        else{
             launcher.setVelocity(0);
         }
 
