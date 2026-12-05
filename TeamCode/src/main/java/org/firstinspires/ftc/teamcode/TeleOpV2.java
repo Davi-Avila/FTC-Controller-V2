@@ -17,10 +17,10 @@ public class TeleOpV2 extends OpMode {
     private DcMotor leftDrive, rightDrive, intake;
     private DcMotorEx launcher;
     private Servo servoShooter, servoFlower;
-
-    final double VEL_POLEN = 1400;
-    final double VEL_NECTAR = 1500 ;
-    final double DIST_POLEN = 1.40;
+    //152 ou 151 distancia
+    final double VEL_POLEN = 1370;
+    final double VEL_NECTAR = 1600 ;
+    final double DIST_POLEN = 1.52;
     final double DIST_NECTAR = 1.40;
     final double TOLERANCIA = 0.10;
 
@@ -35,7 +35,7 @@ public class TeleOpV2 extends OpMode {
     boolean reversoAtivo = true;
     boolean rbAnterior = false;
 
-    final double SERVO_POLEN_POS = 0.37;
+    final double SERVO_POLEN_POS = 0.39;
     final double SERVO_NECTAR_POS = 0.84;
     boolean modoPolen = true;
 
