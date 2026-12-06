@@ -39,6 +39,7 @@ import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.IMU;
+import com.qualcomm.robotcore.hardware.PIDFCoefficients;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.ElapsedTime;
 import com.qualcomm.robotcore.util.Range;
@@ -55,7 +56,6 @@ public class AutoBaixo extends LinearOpMode {
     private DcMotorEx launcher = null;
     private DcMotor intake = null;
     private Servo servoShooter = null;
-    private Servo servoFlower = null;
 
 
     private double          headingError  = 0;
@@ -86,10 +86,28 @@ public class AutoBaixo extends LinearOpMode {
     static final double     P_TURN_GAIN            = 0.02;     // Larger is more responsive, but also less stable.
     static final double     P_DRIVE_GAIN           = 0.03;     // Larger is more responsive, but also less stable.
 
+    // Lançador (mesmos valores do TeleOpV2)
+    final double VEL_POLEN = 1350;
+    final double VEL_NECTAR = 1600;
+    final double FEED_TOLERANCIA = 40;
+    final double FEED_POWER = 0.7;
 
+    final double LAUNCHER_MAX_VELOCITY = 2600;
+    final double LAUNCHER_P = 10;
+    final double LAUNCHER_I = 0;
+    final double LAUNCHER_D = 0;
+    final double LAUNCHER_F = 32767.0 / LAUNCHER_MAX_VELOCITY;
 
-    final double SERVO_FLOWER_OFF = 1.00;
-    final double SERVO_FLOWER_ON = 0.57;
+    final int LAUNCHER_REVERSE_VELOCITY = 600;
+    final double REVERSE_SAFE_SPEED = 200;
+
+    final double SERVO_POLEN_POS = 0.39;
+    final double SERVO_NECTAR_POS = 0.84;
+
+    final double TEMPO_LANCAMENTO = 5.0;   // segundos (ajustar no teste)
+    final double INTAKE_COLETA = 1.0;      // igual ao left_trigger do TeleOpV2
+    final double TEMPO_COLETA = 0.5;       // segundos extras no fim da coleta
+    final double DRIVE_TIMEOUT = 3.5;      // segundos máximos por trecho
 
     @Override
     public void runOpMode() {
@@ -99,7 +117,6 @@ public class AutoBaixo extends LinearOpMode {
         intake = hardwareMap.get(DcMotor.class, "motorIntake");
         launcher = hardwareMap.get(DcMotorEx.class, "motorShooter");
         servoShooter = hardwareMap.get(Servo.class, "servoShooter");
-        servoFlower = hardwareMap.get(Servo.class, "servoFlower");
 
 
         leftDrive.setDirection(DcMotor.Direction.FORWARD);
@@ -124,6 +141,11 @@ public class AutoBaixo extends LinearOpMode {
         rightDrive.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         intake.setZeroPowerBehavior(BRAKE);
 
+        launcher.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+        launcher.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER,
+                new PIDFCoefficients(LAUNCHER_P, LAUNCHER_I, LAUNCHER_D, LAUNCHER_F));
+        servoShooter.setPosition(SERVO_POLEN_POS);
+
         // Wait for the game to start (Display Gyro value while waiting)
         while (opModeInInit()) {
             telemetry.addData(">", "Robot Heading = %4.0f", getHeading());
@@ -133,129 +155,54 @@ public class AutoBaixo extends LinearOpMode {
         // Set the encoders for closed loop speed control, and reset the heading.
         leftDrive.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         rightDrive.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        launcher.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-
-        servoFlower.setPosition(SERVO_FLOWER_OFF);
 
         imu.resetYaw();
 
-        driveStraight(DRIVE_SPEED, 0.6, 0.0);
 
-        turnToHeading(TURN_SPEED, -90.0);
-        holdHeading(TURN_SPEED, -90.0, 0.5);
-
-        driveStraight(DRIVE_SPEED, 0.6, -90);
-
-        turnToHeading(TURN_SPEED, -180.0);
-        holdHeading(TURN_SPEED, -180.0, 0.5);
-
-        driveStraight(DRIVE_SPEED, 0.35, -180);
-
-        driveStraight(DRIVE_SPEED, -0.2, -180 );
-
-        turnToHeading(TURN_SPEED, -270.0);
-        holdHeading(TURN_SPEED, -270.0, 0.5);
-
-        driveStraight(DRIVE_SPEED, 0.45, -270 );
-
-        turnToHeading(TURN_SPEED, 0);
-        holdHeading(TURN_SPEED, 0, 0.5);
-
-        driveStraight(DRIVE_SPEED, -0.1, 0 );
+        // 2. Pausa inicial
         sleep(1000);
 
-        driveStraight(DRIVE_SPEED, -0.2, 0 );
+        // 3. Lança os 4 PÓLEN pré-carregados
+        lancar(true, TEMPO_LANCAMENTO);
+        launcher.setVelocity(0);   // desliga o lançador
 
+        // 4. Norte 0,91 m
+        driveStraight(DRIVE_SPEED, 0.91, 0);
+
+        // 5. 90° à direita (Leste)
         turnToHeading(TURN_SPEED, -90);
         holdHeading(TURN_SPEED, -90, 0.5);
 
-        driveStraight(DRIVE_SPEED, 0.8, -90 );
-
-
-
-
-
-
-
-
-
-
-
-
-        /*
-        sleep(2000);
-        launcher.setVelocity(2000);
-
-        sleep(500);
-        intake.setPower(1);
-
-        sleep(4000);
-
-        launcher.setVelocity(0);
+        // 6. Leste 1,22 m coletando
+        intake.setPower(INTAKE_COLETA);
+        driveStraight(DRIVE_SPEED, 1.22, -90);
+        esperar(TEMPO_COLETA);
         intake.setPower(0);
 
-        driveStraight(DRIVE_SPEED, 0.50, 0.0);
-        sleep(100);
+        // 7. Ré 1,22 m (Oeste)
+        driveStraight(DRIVE_SPEED, -1.22, -90);
 
-        turnToHeading(TURN_SPEED, -90.0);
-        holdHeading(TURN_SPEED, -90.0, 0.5);
-        sleep(100);
+        // 8. 90° à esquerda (Norte)
+        turnToHeading(TURN_SPEED, 0);
+        holdHeading(TURN_SPEED, 0, 0.5);
 
-        driveStraight(DRIVE_SPEED, 1, -90.0);
-        sleep(100);
+        // 9. Ré 0,91 m até a base
+        driveStraight(DRIVE_SPEED, -0.91, 0);
 
-        turnToHeading(TURN_SPEED, -180.0);
-        holdHeading(TURN_SPEED, -180.0, 0.5);
-        sleep(100);
-
-        servoFlower.setPosition(SERVO_FLOWER_ON);
-        intake.setPower(1);
-        sleep(100);
-
-        driveStraight(DRIVE_SPEED, 0.50, -180.0);
-        sleep(3000);
-
-        driveStraight(DRIVE_SPEED, -0.50, -180.0);
-
-        servoFlower.setPosition(SERVO_FLOWER_OFF);
+        // 10. Lança os PÓLEN coletados
+        moveRobot(0, 0);
         intake.setPower(0);
+        lancar(true, TEMPO_LANCAMENTO);
 
-        turnToHeading(TURN_SPEED, -270.0);
-        holdHeading(TURN_SPEED, -270.0, 0.5);
-
-        driveStraight(DRIVE_SPEED, 1, -270.0);
-
-        turnToHeading(TURN_SPEED, -360.0);
-        holdHeading(TURN_SPEED, -360.0, 0.5);
-
-        launcher.setVelocity(2000);
-
-        sleep(500);
-        intake.setPower(1);
-
-        sleep(4000);
-
-        launcher.setVelocity(0);
+        // 11. Para tudo e permanece imóvel
         intake.setPower(0);
-        */
-
-        /*
-        driveStraight(DRIVE_SPEED, 0.50, 0.0);
-        sleep(300);
-
-        turnToHeading(TURN_SPEED, 90.0);
-        holdHeading(TURN_SPEED, 90.0, 0.5);
-
-        driveStraight(DRIVE_SPEED, 0.50, 90.0);
-        sleep(300);
-
-        turnToHeading(TURN_SPEED, 180.0);
-        holdHeading(TURN_SPEED, 180.0, 0.5);
-        */
+        launcher.setPower(0);
 
         telemetry.addData("Path", "Complete");
         telemetry.update();
-        sleep(1000);  // Pause to display last telemetry message.
+        while (opModeIsActive()) {
+            idle();
+        }
     }
 
     /*
@@ -274,7 +221,7 @@ public class AutoBaixo extends LinearOpMode {
      *  2) Driver stops the OpMode running.
      *
      * @param maxDriveSpeed MAX Speed for forward/rev motion (range 0 to +1.0) .
-     * @param distance   Distance (in inches) to move from current position.  Negative distance means move backward.
+     * @param distance   Distance (in meters) to move from current position.  Negative distance means move backward.
      * @param heading      Absolute Heading Angle (in Degrees) relative to last gyro reset.
      *                   0 = fwd. +ve is CCW from fwd. -ve is CW from forward.
      *                   If a relative angle is required, add/subtract from the current robotHeading.
@@ -304,7 +251,8 @@ public class AutoBaixo extends LinearOpMode {
             moveRobot(maxDriveSpeed, 0);
 
             // keep looping while we are still active, and BOTH motors are running.
-            while (opModeIsActive() &&
+            ElapsedTime driveTimer = new ElapsedTime();
+            while (opModeIsActive() && driveTimer.seconds() < DRIVE_TIMEOUT &&
                     (leftDrive.isBusy() && rightDrive.isBusy())) {
 
                 // Determine required steering to keep on heading
@@ -316,6 +264,8 @@ public class AutoBaixo extends LinearOpMode {
 
                 // Apply the turning correction to the current driving speed.
                 moveRobot(driveSpeed, turnSpeed);
+
+                launcherRepouso();
 
                 // Display drive status for the driver.
                 sendTelemetry(true);
@@ -359,6 +309,8 @@ public class AutoBaixo extends LinearOpMode {
             // Pivot in place by applying the turning correction
             moveRobot(0, turnSpeed);
 
+            launcherRepouso();
+
             // Display drive status for the driver.
             sendTelemetry(false);
         }
@@ -396,12 +348,51 @@ public class AutoBaixo extends LinearOpMode {
             // Pivot in place by applying the turning correction
             moveRobot(0, turnSpeed);
 
+            launcherRepouso();
+
             // Display drive status for the driver.
             sendTelemetry(false);
         }
 
         // Stop all motion;
         moveRobot(0, 0);
+    }
+
+    // **********  Launcher functions.  ********************
+
+    /** Mesma lógica do right_trigger do TeleOpV2, por tempo. */
+    private void lancar(boolean polen, double segundos) {
+        servoShooter.setPosition(polen ? SERVO_POLEN_POS : SERVO_NECTAR_POS);
+        double velocidadeAlvo = polen ? VEL_POLEN : VEL_NECTAR;
+        ElapsedTime timer = new ElapsedTime();
+
+        while (opModeIsActive() && timer.seconds() < segundos) {
+            launcher.setVelocity(velocidadeAlvo);
+            boolean alimentando = launcher.getVelocity() >= velocidadeAlvo - FEED_TOLERANCIA;
+            intake.setPower(alimentando ? FEED_POWER : 0);
+
+            telemetry.addData("Velocidade alvo", velocidadeAlvo);
+            telemetry.addData("Velocidade launcher", launcher.getVelocity());
+            telemetry.addData("Alimentando", alimentando);
+            telemetry.update();
+        }
+
+        intake.setPower(0);
+        launcherRepouso();
+    }
+
+    /** Reverso em repouso, igual ao TeleOpV2. Chamar continuamente. */
+    private void launcherRepouso() {
+        launcher.setVelocity(launcher.getVelocity() > REVERSE_SAFE_SPEED ? 0 : -LAUNCHER_REVERSE_VELOCITY);
+    }
+
+    /** Substitui sleep() mantendo o reverso ativo. */
+    private void esperar(double segundos) {
+        ElapsedTime timer = new ElapsedTime();
+        while (opModeIsActive() && timer.seconds() < segundos) {
+            launcherRepouso();
+            idle();
+        }
     }
 
     // **********  LOW Level driving functions.  ********************
