@@ -56,6 +56,7 @@ public class AutoCima extends LinearOpMode {
     private DcMotorEx launcher = null;
     private DcMotor intake = null;
     private Servo servoShooter = null;
+    private Servo servoFlower = null;
 
 
     private double          headingError  = 0;
@@ -103,6 +104,8 @@ public class AutoCima extends LinearOpMode {
 
     final double SERVO_POLEN_POS = 0.39;
     final double SERVO_NECTAR_POS = 0.84;
+    final double SERVO_FLOWER_OFF = 1.00;
+
 
     final double TEMPO_LANCAMENTO = 3.5;   // segundos (ajustar no teste)
     final double INTAKE_COLETA = 1.0;      // igual ao left_trigger do TeleOpV2
@@ -124,6 +127,8 @@ public class AutoCima extends LinearOpMode {
         intake = hardwareMap.get(DcMotor.class, "motorIntake");
         launcher = hardwareMap.get(DcMotorEx.class, "motorShooter");
         servoShooter = hardwareMap.get(Servo.class, "servoShooter");
+        servoFlower = hardwareMap.get(Servo.class, "servoFlower");
+
 
 
         leftDrive.setDirection(DcMotor.Direction.FORWARD);
@@ -152,6 +157,8 @@ public class AutoCima extends LinearOpMode {
         launcher.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER,
                 new PIDFCoefficients(LAUNCHER_P, LAUNCHER_I, LAUNCHER_D, LAUNCHER_F));
         servoShooter.setPosition(SERVO_POLEN_POS);
+        servoFlower.setPosition(SERVO_FLOWER_OFF);
+
 
         // Wait for the game to start (Display Gyro value while waiting)
         while (opModeInInit()) {

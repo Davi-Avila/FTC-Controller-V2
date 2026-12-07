@@ -19,7 +19,7 @@ public class TeleOpV2 extends OpMode {
     private Servo servoShooter, servoFlower;
 
     //152 ou 151 distancia
-    final double VEL_POLEN = 1350;
+    final double VEL_POLEN = 1375;
     final double VEL_NECTAR = 1600;
     final double DIST_POLEN = 1.52;
     final double DIST_NECTAR = 1.40;
@@ -34,6 +34,7 @@ public class TeleOpV2 extends OpMode {
     final double LAUNCHER_F = 32767.0 / LAUNCHER_MAX_VELOCITY;
 
     final int LAUNCHER_REVERSE_VELOCITY = 600;
+    final int LAUNCHER_REVERSE_A = 2000;
     final double REVERSE_SAFE_SPEED = 200;
     boolean reversoAtivo = true;
     boolean rbAnterior = false;
@@ -124,13 +125,16 @@ public class TeleOpV2 extends OpMode {
         if (rbAtual && !rbAnterior) reversoAtivo = !reversoAtivo;
         rbAnterior = rbAtual;
 
-        if (gamepad1.right_trigger >= 0.5) {
+        if (gamepad1.a) {
+            launcher.setVelocity(-LAUNCHER_REVERSE_A);
+        } else if (gamepad1.right_trigger >= 0.5) {
             launcher.setVelocity(velocidadeAlvo);
         } else if (reversoAtivo) {
             launcher.setVelocity(launcher.getVelocity() > REVERSE_SAFE_SPEED ? 0 : -LAUNCHER_REVERSE_VELOCITY);
         } else {
             launcher.setVelocity(0);
         }
+
 
         boolean alimentando = gamepad1.right_trigger >= 0.5 && launcher.getVelocity() >= velocidadeAlvo - FEED_TOLERANCIA;
         if (gamepad1.left_trigger >= 0.5) {
